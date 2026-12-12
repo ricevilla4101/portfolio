@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>よねむら.exe | 深夜のポートフォリオ</title>
+  <meta name="description" content="長崎大学 情報データ科学部のよねむらのポートフォリオ（深夜バージョン）です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #0f1a2b;
+      --night-2: #16253b;
+      --grid: rgba(120, 200, 190, 0.07);
+      --paper: #f4ecd8;
+      --paper-2: #e8dcc0;
+      --ink: #1b1f2a;
+      --teal: #2f8f86;
+      --teal-dark: #1f6660;
+      --mustard: #e8b93c;
+      --coral: #e0705a;
+      --mint: #9fe3d2;
+      --shadow: #070d17;
+      --pixel: "DotGothic16", "MS Gothic", "Osaka-Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { min-height: 100%; }
+    body {
+      font-family: var(--pixel);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 80% -10%, rgba(232, 185, 60, 0.14), transparent 45%),
+        linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      -webkit-font-smoothing: none;
+    }
+
+    /* 走査線（ブラウン管っぽさ） */
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px);
+      mix-blend-mode: multiply;
+    }
+
+    /* 星 */
+    .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .stars i {
+      position: absolute; width: 3px; height: 3px; background: var(--paper);
+      animation: blink 3s steps(2) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+
+    /* ===== デスクトップ ===== */
+    .desktop {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      padding: 24px 24px 72px;
+    }
+
+    .logo {
+      position: relative; z-index: 2;
+      color: var(--paper);
+      text-shadow: 3px 3px 0 var(--teal), 6px 6px 0 var(--shadow);
+      font-size: clamp(48px, 11vw, 132px);
+      line-height: 1;
+      letter-spacing: 0.02em;
+      transform: rotate(-3deg);
+      transform-origin: left;
+      margin: 24px 0 0 8px;
+      user-select: none;
+    }
+    .logo small {
+      display: block; font-size: 0.2em; letter-spacing: 0.5em;
+      color: var(--mustard); text-shadow: 2px 2px 0 var(--shadow);
+      margin: 10px 0 0 6px;
+    }
+
+    /* 左のアイコンメニュー */
+    .menu {
+      position: relative; z-index: 2;
+      list-style: none; margin-top: 32px; display: flex; flex-direction: column; gap: 6px;
+      width: max-content;
+    }
+    .menu button {
+      all: unset; cursor: pointer;
+      color: var(--paper); font-size: 20px; letter-spacing: 0.1em;
+      padding: 2px 8px;
+      text-shadow: 2px 2px 0 var(--shadow);
+    }
+    .menu button::before { content: "▸ "; color: transparent; }
+    .menu button:hover, .menu button:focus-visible {
+      background: var(--mustard); color: var(--ink); text-shadow: none;
+    }
+    .menu button:hover::before, .menu button:focus-visible::before { color: var(--ink); }
+
+    /* ===== ウィンドウ ===== */
+    .win {
+      position: absolute;
+      width: 360px;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--shadow);
+      z-index: 10;
+      animation: pop 0.35s steps(4) both;
+    }
+    @keyframes pop {
+      from { transform: scale(0.6); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .win.closed { display: none; }
+
+    .bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--teal); color: var(--paper);
+      padding: 4px 6px 4px 10px;
+      border-bottom: 3px solid var(--ink);
+      cursor: grab; user-select: none; touch-action: none;
+      font-size: 15px;
+    }
+    .win.dragging .bar { cursor: grabbing; }
+    .win:not(.front) .bar { background: #7d8a8f; }
+    .bar .ico { font-size: 14px; }
+    .bar .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .x {
+      all: unset; cursor: pointer;
+      width: 22px; height: 22px; display: grid; place-items: center;
+      background: var(--paper); color: var(--ink);
+      border: 2px solid var(--ink); font-size: 14px; line-height: 1;
+    }
+    .x:hover { background: var(--coral); color: var(--paper); }
+
+    .body { padding: 16px 18px 18px; font-size: 15px; line-height: 1.9; }
+    .body p + p { margin-top: 10px; }
+
+    .row { display: flex; gap: 12px; align-items: flex-start; }
+    .row + .row { margin-top: 14px; }
+    .bigico {
+      flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center;
+      font-size: 24px; background: var(--paper-2); border: 2px solid var(--ink);
+    }
+    .row h3 { font-size: 16px; font-weight: normal; }
+    .row p { font-size: 13px; color: #4a4f5c; }
+
+    .label {
+      display: inline-block; font-size: 12px; padding: 0 6px;
+      background: var(--mustard); border: 2px solid var(--ink); margin-bottom: 4px;
+    }
+
+    /* 進捗バー */
+    .progress {
+      margin-top: 10px; height: 18px; border: 2px solid var(--ink); background: #fff;
+      padding: 2px;
+    }
+    .progress span {
+      display: block; height: 100%; width: 0;
+      background: repeating-linear-gradient(90deg, var(--teal) 0 10px, transparent 10px 13px);
+      animation: load 6s steps(24) infinite;
+    }
+    @keyframes load { 0% { width: 4%; } 70%, 100% { width: 72%; } }
+
+    /* はい・いいえ */
+    .btns { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+    .btn {
+      all: unset; cursor: pointer; text-align: center;
+      min-width: 96px; padding: 6px 12px;
+      background: var(--paper); border: 2px solid var(--ink);
+      box-shadow: inset -3px -3px 0 var(--paper-2), 3px 3px 0 var(--ink);
+      font-size: 15px;
+    }
+    .btn:hover, .btn:focus-visible { background: var(--mustard); }
+    .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+    .reply { margin-top: 14px; text-align: center; font-size: 14px; min-height: 1.9em; color: var(--teal-dark); }
+
+    /* ピクセルの顔（CSSで描いたアバター） */
+    .face {
+      width: 96px; height: 96px; margin: 4px auto 12px;
+      background: var(--paper-2); border: 3px solid var(--ink); position: relative;
+      image-rendering: pixelated;
+    }
+    .face::before, .face::after {
+      content: ""; position: absolute; top: 34px; width: 12px; height: 12px; background: var(--ink);
+      animation: wink 4s steps(1) infinite;
+    }
+    .face::before { left: 24px; }
+    .face::after { right: 24px; }
+    .face i { position: absolute; left: 30px; bottom: 22px; width: 36px; height: 6px; background: var(--coral); }
+    .face b { position: absolute; left: 10px; top: 52px; width: 10px; height: 6px; background: var(--coral); opacity: .6; box-shadow: 66px 0 0 var(--coral); }
+    @keyframes wink { 0%, 92% { height: 12px; top: 34px; } 93%, 100% { height: 3px; top: 40px; } }
+
+    .center { text-align: center; }
+
+    /* ===== 配置（PC） ===== */
+    #w-hello   { top: 120px; left: 46%;  width: 300px; }
+    #w-about   { top: 300px; left: 22%;  width: 380px; }
+    #w-skills  { top: 230px; left: 60%;  width: 340px; }
+    #w-works   { top: 520px; left: 52%;  width: 360px; }
+    #w-contact { top: 600px; left: 18%;  width: 340px; }
+    .desktop { min-height: max(100vh, 920px); }
+
+    /* ===== タスクバー ===== */
+    .taskbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 500;
+      height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+      background: var(--paper); border-top: 3px solid var(--ink);
+      font-size: 14px;
+    }
+    .start {
+      all: unset; cursor: pointer; padding: 4px 12px; border: 2px solid var(--ink);
+      background: var(--mustard); box-shadow: 2px 2px 0 var(--ink);
+    }
+    .tasks { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .tasks button {
+      all: unset; cursor: pointer; white-space: nowrap;
+      padding: 3px 10px; border: 2px solid var(--ink); background: var(--paper-2);
+    }
+    .tasks button.off { opacity: 0.45; border-style: dashed; }
+    .tasks button.on { background: #fff; }
+    .clock { padding: 3px 10px; border: 2px solid var(--ink); background: #fff; white-space: nowrap; }
+
+    /* ===== スマホ：ウィンドウを縦に重ねる ===== */
+    @media (max-width: 900px) {
+      .desktop { padding: 16px 14px 80px; min-height: auto; }
+      .menu { flex-direction: row; flex-wrap: wrap; gap: 4px 2px; margin-top: 24px; }
+      .menu button { font-size: 16px; }
+      .win, #w-hello, #w-about, #w-skills, #w-works, #w-contact {
+        position: relative; top: auto; left: auto; width: auto; max-width: 480px;
+        margin: 28px auto 0;
+      }
+      .win:nth-of-type(odd) { transform: rotate(-1deg); }
+      .win:nth-of-type(even) { transform: rotate(1.2deg); }
+      .win { animation: none; }
+      .bar { cursor: default; }
+      .tasks { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stars" id="stars" aria-hidden="true"></div>
+
+  <main class="desktop" id="desktop">
+    <h1 class="logo">よねむら<small>NAGASAKI UNIV. / MIDNIGHT EDITION</small></h1>
+
+    <ul class="menu" aria-label="ウィンドウを開く">
+      <li><button data-open="w-hello">HELLO</button></li>
+      <li><button data-open="w-about">ABOUT</button></li>
+      <li><button data-open="w-skills">SKILLS</button></li>
+      <li><button data-open="w-works">WORKS</button></li>
+      <li><button data-open="w-contact">CONTACT</button></li>
+    </ul>
+
+    <section class="win" id="w-hello" aria-labelledby="t-hello">
+      <div class="bar"><span class="ico">☾</span><span class="title" id="t-hello">hello.exe</span><button class="x" aria-label="閉じる">×</button></div>
+      <div class="body center">
+        <div class="face" aria-hidden="true"><b></b><i></i></div>
+        <p>長崎大学 情報データ科学部の<br>長大生、よねむらです。</p>
+      </div>
+    </section>
+
+    <section class="win" id="w-about" aria-labelledby="t-about">
+      <div class="bar"><span class="ico">▤</span><span class="title" id="t-about">自己紹介.txt</span><button class="x" aria-label="閉じる">×</button></div>
+      <div class="body">
+        <p>はじめまして、よねむらです。長崎大学の情報データ科学部で学んでいます。</p>
+        <p>毎日少しずつ続けることが得意で、語学の学習や、毎週の楽しみを大切にしています。いまは長崎大学のアプリづくりにも取り組んでいます。</p>
+        <p>学部や学年に関係なく、いろいろな人とつながれたらうれしいです。</p>
+      </div>
+    </section>
+
+    <section class="win" id="w-skills" aria-labelledby="t-skills">
+      <div class="bar"><span class="ico">★</span><span class="title" id="t-skills">得意なこと</span><button class="x" aria-label="閉じる">×</button></div>
+      <div class="body">
+        <div class="row">
+          <div class="bigico" aria-hidden="true">🦉</div>
+          <div><h3>Duolingoを毎日続ける</h3><p>毎日欠かさず。小さな積み重ねが得意です。</p></div>
+        </div>
+        <div class="row">
+          <div class="bigico" aria-hidden="true">📚</div>
+          <div><h3>ジャンプを毎週買う</h3><p>毎週の発売日を楽しみに、欠かさず手に取っています。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="win" id="w-works" aria-labelledby="t-works">
+      <div class="bar"><span class="ico">⚙</span><span class="title" id="t-works">いまの取り組み</span><button class="x" aria-label="閉じる">×</button></div>
+      <div class="body">
+        <div class="row">
+          <div class="bigico" aria-hidden="true">📱</div>
+          <div>
+            <span class="label">開発中</span>
+            <h3>長崎大学アプリの開発</h3>
+            <p>長崎大学のアプリを開発しています。</p>
+          </div>
+        </div>
+        <div class="progress" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <section class="win" id="w-contact" aria-labelledby="t-contact">
+      <div class="bar"><span class="ico">✉</span><span class="title" id="t-contact">確認</span><button class="x" aria-label="閉じる">×</button></div>
+      <div class="body center">
+        <p>よねむらと友達になりますか？</p>
+        <div class="btns">
+          <a class="btn" id="yes" href="mailto:sample@example.com">はい(Y)</a>
+          <button class="btn" id="no" type="button">いいえ(N)</button>
+        </div>
+        <p class="reply" id="reply" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="taskbar">
+    <button class="start" id="start" type="button">☾ START</button>
+    <div class="tasks" id="tasks"></div>
+    <div class="clock" id="clock">--:--</div>
+  </footer>
+
+  <script>
+    // 星をちらす
+    const stars = document.getElementById('stars');
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('i');
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 100 + '%';
+      s.style.animationDelay = (Math.random() * 3).toFixed(2) + 's';
+      if (Math.random() < 0.3) s.style.background = '#9fe3d2';
+      stars.appendChild(s);
+    }
+
+    // 時計
+    const clock = document.getElementById('clock');
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    };
+    tick(); setInterval(tick, 10000);
+
+    // ウィンドウ操作
+    const wins = [...document.querySelectorAll('.win')];
+    const tasks = document.getElementById('tasks');
+    const isDesktop = () => matchMedia('(min-width: 901px)').matches;
+    let z = 20;
+
+    const focusWin = (w) => {
+      wins.forEach(o => o.classList.remove('front'));
+      w.classList.add('front');
+      w.style.zIndex = ++z;
+      refreshTasks();
+    };
+    const openWin = (w) => {
+      w.classList.remove('closed');
+      w.style.animation = 'none'; void w.offsetWidth; w.style.animation = '';
+      focusWin(w);
+      if (!isDesktop()) w.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const closeWin = (w) => { w.classList.add('closed'); w.classList.remove('front'); refreshTasks(); };
+
+    function refreshTasks() {
+      tasks.innerHTML = '';
+      wins.forEach(w => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = w.querySelector('.title').textContent;
+        b.className = w.classList.contains('closed') ? 'off' : (w.classList.contains('front') ? 'on' : '');
+        b.addEventListener('click', () => openWin(w));
+        tasks.appendChild(b);
+      });
+    }
+
+    wins.forEach((w, i) => {
+      w.style.animationDelay = (i * 0.12) + 's';
+      w.addEventListener('pointerdown', () => focusWin(w));
+      w.querySelector('.x').addEventListener('click', (e) => { e.stopPropagation(); closeWin(w); });
+
+      // ドラッグ（PCのみ）
+      const bar = w.querySelector('.bar');
+      bar.addEventListener('pointerdown', (e) => {
+        if (!isDesktop() || e.target.closest('.x')) return;
+        const desk = document.getElementById('desktop').getBoundingClientRect();
+        const r = w.getBoundingClientRect();
+        const dx = e.clientX - r.left, dy = e.clientY - r.top;
+        w.classList.add('dragging');
+        bar.setPointerCapture(e.pointerId);
+        const move = (ev) => {
+          const x = Math.max(-r.width + 80, Math.min(ev.clientX - desk.left - dx, desk.width - 80));
+          const y = Math.max(0, ev.clientY - desk.top - dy);
+          w.style.left = x + 'px';
+          w.style.top = y + 'px';
+        };
+        const up = () => {
+          w.classList.remove('dragging');
+          bar.removeEventListener('pointermove', move);
+          bar.removeEventListener('pointerup', up);
+        };
+        bar.addEventListener('pointermove', move);
+        bar.addEventListener('pointerup', up);
+      });
+    });
+
+    document.querySelectorAll('[data-open]').forEach(b =>
+      b.addEventListener('click', () => openWin(document.getElementById(b.dataset.open))));
+
+    document.getElementById('start').addEventListener('click', () => wins.forEach((w, i) => setTimeout(() => openWin(w), i * 90)));
+
+    // いいえ を押したとき
+    const replies = ['そっか…またいつでもどうぞ。', 'ほんとに？', 'はい(Y) もありますよ。', '…待ってます。'];
+    let n = 0;
+    document.getElementById('no').addEventListener('click', () => {
+      document.getElementById('reply').textContent = replies[n++ % replies.length];
+    });
+
+    focusWin(document.getElementById('w-contact'));
+  </script>
+</body>
+</html>
