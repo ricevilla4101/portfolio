@@ -175,7 +175,6 @@
     }
     .btn:hover, .btn:focus-visible { background: var(--mustard); }
     .btn:active { transform: translate(3px, 3px); box-shadow: none; }
-    .reply { margin-top: 14px; text-align: center; font-size: 14px; min-height: 1.9em; color: var(--teal-dark); }
 
     /* ピクセルの顔（CSSで描いたアバター） */
     .face {
@@ -311,9 +310,7 @@
         <p>よねむらと友達になりますか？</p>
         <div class="btns">
           <a class="btn" id="yes" href="mailto:sample@example.com">はい(Y)</a>
-          <button class="btn" id="no" type="button">いいえ(N)</button>
         </div>
-        <p class="reply" id="reply" aria-live="polite"></p>
       </div>
     </section>
   </main>
@@ -410,13 +407,6 @@
       b.addEventListener('click', () => openWin(document.getElementById(b.dataset.open))));
 
     document.getElementById('start').addEventListener('click', () => wins.forEach((w, i) => setTimeout(() => openWin(w), i * 90)));
-
-    // いいえ を押したとき
-    const replies = ['そっか…またいつでもどうぞ。', 'ほんとに？', 'はい(Y) もありますよ。', '…待ってます。'];
-    let n = 0;
-    document.getElementById('no').addEventListener('click', () => {
-      document.getElementById('reply').textContent = replies[n++ % replies.length];
-    });
 
     focusWin(document.getElementById('w-contact'));
   </script>
